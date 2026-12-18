@@ -36,7 +36,6 @@ header p{margin:6px 0 0;color:var(--soft);max-width:68ch}
 </style>
 <header>
   <h1>Serie di Fourier</h1>
-  <p>Ogni armonica sta al suo posto lungo l'asse delle frequenze. Guardala di fronte e vedi la funzione, girala di lato e vedi lo spettro.</p>
 </header>
 
 <style>
@@ -54,7 +53,28 @@ main{max-width:1240px;margin:0 auto;padding:8px 16px 16px;display:grid;gap:16px;
 .nrow{display:flex;align-items:center;gap:10px;flex:1 1 260px}
 .nrow label{white-space:nowrap;font-weight:600}
 input[type=range]{flex:1;height:44px;accent-color:var(--pink)}
-#play{min-width:96px}
+.sound{background:light-dark(#e9f6fa,#082833)}
+#snd{position:absolute;top:10px;right:10px;width:48px;height:48px;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--card)}
+#snd[aria-pressed=true]{background:var(--pink);border-color:var(--pink);color:#fff}
+#snd .w{display:none}#snd[aria-pressed=true] .w{display:inline}#snd[aria-pressed=true] .x{display:none}
+.sound[hidden]{display:none}
+.quick{display:flex;gap:6px}
+.qb{min-width:64px}
+.qb[aria-pressed=true]{background:var(--pink);border-color:var(--pink);color:#fff}
+#choose{position:absolute;z-index:3;display:flex;flex-direction:column;gap:4px;padding:6px;border-radius:12px;background:var(--card);border:1px solid var(--line);box-shadow:0 6px 20px rgb(0 0 0/.18)}
+#choose[hidden]{display:none}
+#choose p{margin:0 4px 2px;font-size:12px;color:var(--soft)}
+#choose button{min-height:40px;text-align:left;font-size:15px}
+#choose button[aria-pressed=true]{background:var(--pink);border-color:var(--pink);color:#fff}
+.plist{display:flex;flex-wrap:wrap;gap:6px;flex:1 1 auto;align-items:center;min-height:40px}
+.chip{min-height:36px;padding:0 10px;border-radius:18px;background:var(--pink);border-color:var(--pink);color:#fff;font-size:14px}
+.chip small{opacity:.8;font-size:12px}
+.hgrp{display:inline-flex;gap:4px}
+#ph{white-space:nowrap}#ph small{font-size:12px;opacity:.75}
+button.step{min-width:44px;padding:0 10px;font-size:18px}
+button.step.wide{font-size:14px;min-height:36px}
+button:disabled{opacity:.45;cursor:default}
+.sound .small{flex:1 1 100%;margin:0}
 .bar .checks{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:0 16px;font-size:15px}
 .checks label{display:flex;align-items:center;gap:6px;min-height:40px;cursor:pointer}
 .checks input{width:20px;height:20px;accent-color:var(--pink)}
@@ -64,7 +84,9 @@ input[type=range]{flex:1;height:44px;accent-color:var(--pink)}
 <section class="stage" aria-label="Grafico 3D">
   <div id="wrap"><canvas id="cv" aria-label="Funzione, armoniche e spettro in 3D. Trascina per ruotare."></canvas>
     <div id="empty"><p>Scegli una funzione dal menu,<br>scrivila nel campo <b>y =</b> oppure disegnala.</p></div>
-    <div class="hint">Trascina per ruotare · rotella o due dita per lo zoom</div></div>
+    <div class="hint" id="hint">Trascina per ruotare · rotella o due dita per lo zoom</div>
+    <div id="choose" hidden></div>
+    <button id="snd" aria-pressed="false" aria-label="Suono" title="Suono"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="x" d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
   <div class="bar">
     <div class="views" role="group" aria-label="Vista">
       <button id="vF" aria-pressed="true">Funzione</button>
@@ -73,8 +95,7 @@ input[type=range]{flex:1;height:44px;accent-color:var(--pink)}
     </div>
     <div class="nrow">
       <label for="nN">N = <span id="nV">1</span></label>
-      <input id="nN" type="range" min="1" max="60" value="1">
-      <button id="play">▶ Anima</button>
+      <input id="nN" type="range" min="1" max="30" value="1">
     </div>
     <div class="checks" role="group" aria-label="Cosa mostrare">
       <label><input type="checkbox" id="cO" checked><span class="sw" style="background:var(--soft)"></span>Funzione <span class="tx">f</span></label>
@@ -82,6 +103,15 @@ input[type=range]{flex:1;height:44px;accent-color:var(--pink)}
       <label><input type="checkbox" id="cH"><span class="sw" style="background:#2a8fb8"></span>Armoniche</label>
       <label><input type="checkbox" id="cP" checked>Righe dello spettro</label>
     </div>
+  </div>
+  <div class="bar sound" id="sbar" role="group" aria-label="Suono" hidden>
+    <div class="quick"><button id="qf" class="qb" aria-pressed="false">♪ <span class="tx">f</span></button><button id="qs" class="qb" aria-pressed="false">♪ <span class="tx">S_N</span></button></div>
+    <div class="plist" id="plist"></div>
+    <button id="stopAll" class="step wide">■ Ferma tutto</button>
+    <div class="nrow"><label for="f0"><span class="tx">f_0</span> = <span id="f0v">220</span> Hz</label><input id="f0" type="range" min="0" max="1000" value="500"></div>
+    <div class="nrow"><label for="vol">Volume</label><input id="vol" type="range" min="0" max="100" value="50"></div>
+    <div class="checks"><label><input type="checkbox" id="rph">Fasi casuali</label><button id="rmix" class="step wide" disabled>Rimescola</button></div>
+    <p class="small" id="sndNote">Tocca nel grafico la funzione <span class="tx">f</span>, la somma <span class="tx">S_N</span> o una o più armoniche (anche le righe dello spettro o le righe della tabella) per accenderle o spegnerle. L'armonica <span class="tx">n</span> suona a <span class="tx">n\,f_0</span>.</p>
   </div>
 </section>
 
@@ -105,8 +135,8 @@ select{min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius
     <select id="pre" aria-label="Funzioni pronte"></select>
     <div style="margin-top:10px"><math-field id="fx" aria-label="Funzione y = f(x)">y=</math-field></div>
     <p id="err" role="status"></p>
-    <p class="small">Scrivi come su carta: <b>pi</b> diventa π, <b>*</b> diventa il puntino, <b>/</b> fa la frazione, <b>^</b> l'esponente, <b>sqrt</b> la radice, <b>abs</b> o <b>|</b> il valore assoluto. Funzioni: sin, cos, tan, exp, ln, sgn, step, max, min. La variabile è <span class="tx">x</span>, il semiperiodo è <span class="tx">L</span>.</p>
-    <p class="small" style="margin-top:12px"><b>Oppure disegnala</b> sul periodo <span class="tx">[-L,\,L]</span>:</p>
+    <p class="small">Puoi usare sin, cos, tan, exp, ln, sgn, step, max e min, la variabile <span class="tx">x</span> e il semiperiodo <span class="tx">L</span>.</p>
+    <p class="small" style="margin-top:12px">Inserisci la funzione nel box, oppure disegnala a mano.</p>
     <canvas id="pad" aria-label="Area di disegno della funzione"></canvas>
     <div class="frow"><button id="padClr">Cancella disegno</button><button id="padFx">Usa la formula</button></div>
   </div>
@@ -341,7 +371,7 @@ const PRE=[
   ['Due seni','\\sin\\left(\\frac{\\pi x}{L}\\right)+\\frac{1}{2}\\sin\\left(\\frac{3\\pi x}{L}\\right)'],
   ['Esponenziale','e^{-\\frac{3|x|}{L}}']
 ];
-const S={src:'none',L:PI,N:1,mode:'amp',periods:2,show:{o:1,s:0,h:0,p:1},hi:-1,draw:null,YP:1.2};
+const S={rnd:false,src:'none',L:PI,N:1,mode:'amp',periods:2,show:{o:1,s:0,h:0,p:1},hi:-1,draw:null,YP:1.2};
 let fun=()=>0;
 const NP=241;
 function drawFun(x){const d=S.draw,t=(x+S.L)/(2*S.L)*(NP-1),i=Math.max(0,Math.min(NP-2,Math.floor(t))),f=t-i;return d[i]*(1-f)+d[i+1]*f}
@@ -349,7 +379,7 @@ function fbase(x){return S.src==='draw'&&S.draw?drawFun(x):S.src==='formula'?fun
 function fper(x){const L=S.L;const u=((x+L)%(2*L)+2*L)%(2*L)-L;return fbase(u)}
 
 /* ---------- coefficienti ---------- */
-const a=new Float64Array(NMAX+1),b=new Float64Array(NMAX+1),xs=new Float64Array(M),fs=new Float64Array(M);let energy=0;
+const a=new Float64Array(NMAX+1),b=new Float64Array(NMAX+1),ta=new Float64Array(NMAX+1),tb=new Float64Array(NMAX+1),psi=new Float64Array(NMAX+1),xs=new Float64Array(M),fs=new Float64Array(M);let energy=0;
 function coeffs(){
   const L=S.L,h=2*L/M;let e2=0;
   for(let k=0;k<M;k++){const x=-L+(k+.5)*h;xs[k]=x;fs[k]=fbase(x);e2+=fs[k]*fs[k]*h}
@@ -357,8 +387,18 @@ function coeffs(){
   for(let n=0;n<=NMAX;n++){
     const w=n*PI/L;let sa=0,sb=0;
     for(let k=0;k<M;k++){sa+=fs[k]*Math.cos(w*xs[k]);sb+=fs[k]*Math.sin(w*xs[k])}
-    a[n]=sa*h/L;b[n]=sb*h/L;
-    if(Math.abs(a[n])<1e-9)a[n]=0;if(Math.abs(b[n])<1e-9)b[n]=0;
+    ta[n]=sa*h/L;tb[n]=sb*h/L;
+    if(Math.abs(ta[n])<1e-9)ta[n]=0;if(Math.abs(tb[n])<1e-9)tb[n]=0;
+  }
+  fHarm=null;applyPhases();
+}
+// fasi casuali: stesse ampiezze A_n, fasi a caso (a, b sono i coefficienti usati da grafico, tabella e suono)
+function shufflePhases(){for(let n=0;n<=NMAX;n++)psi[n]=(Math.random()*2-1)*PI}
+function applyPhases(){
+  a[0]=ta[0];b[0]=0;
+  for(let n=1;n<=NMAX;n++){
+    if(S.rnd){const A=Math.hypot(ta[n],tb[n]);a[n]=A*Math.cos(psi[n]);b[n]=-A*Math.sin(psi[n])}
+    else{a[n]=ta[n];b[n]=tb[n]}
   }
 }
 const partial=(x,N)=>{const w=PI/S.L;let s=a[0]/2;for(let n=1;n<=N;n++)s+=a[n]*Math.cos(n*w*x)+b[n]*Math.sin(n*w*x);return s};
@@ -401,11 +441,13 @@ function draw(){
   ym=ym<1e-9?1:ym*1.08;
   const Ys=v=>v/ym*.9, Xs=x=>x/xr*X0;
   const SMP=Math.max(200,Math.min(420,N*14));
-  const items=[];
-  const curve=(f,Z,col,lw,dash,al)=>{
+  const items=[];picks=[];
+  const curve=(f,Z,col,lw,dash,al,key)=>{
     const pts=[];let dsum=0;
     for(let i=0;i<=SMP;i++){const x=-xr+2*xr*i/SMP,p=P(Xs(x),Ys(f(x)),Z);pts.push(p);dsum+=p[2]}
-    items.push({d:dsum/(SMP+1),fn:()=>{ctx.globalAlpha=al;ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.setLineDash(dash||[]);ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1}});
+    if(key){picks.push({key,pts});if(V[key]){lw+=1.6;al=Math.max(al,.95)}else if(key===hoverKey){lw+=1.2;al=Math.max(al,.8)}}
+    const glow=key&&V[key];
+    items.push({d:dsum/(SMP+1),fn:()=>{if(glow){ctx.shadowColor=col;ctx.shadowBlur=12}ctx.globalAlpha=al;ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.setLineDash(dash||[]);ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;ctx.shadowBlur=0}});
   };
   const seg=(A,B,col,lw,al)=>{ctx.globalAlpha=al;ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.beginPath();ctx.moveTo(A[0],A[1]);ctx.lineTo(B[0],B[1]);ctx.stroke();ctx.globalAlpha=1};
 
@@ -419,36 +461,38 @@ function draw(){
   const w=PI/S.L, hi=S.hi, on=S.src!=='none';
   if(S.show.h&&on){
     const A0=a[0]/2;
-    curve(()=>A0,Zn(0),soft,hi===0?3:1.6,null,(.35+.65*fo)*(hi<0||hi===0?1:.3));
+    curve(()=>A0,Zn(0),soft,hi===0?3:1.6,null,(.35+.65*fo)*(hi<0||hi===0?1:.3),'z');
     for(let n=1;n<=N;n++){
       const an=a[n],bn=b[n],zero=Math.hypot(an,bn)<1e-6;
       const al=(zero?.25:1)*(.3+.7*fo)*(hi<0||hi===n?1:.25), lw=hi===n?3.2:1.6;
-      if(S.mode==='amp')curve(x=>an*Math.cos(n*w*x)+bn*Math.sin(n*w*x),Zn(n),harmCol(n),lw,null,al);
+      if(S.mode==='amp')curve(x=>an*Math.cos(n*w*x)+bn*Math.sin(n*w*x),Zn(n),harmCol(n),lw,null,al,'h:'+n);
       else{
-        curve(x=>an*Math.cos(n*w*x),Zn(n)-dz*.22,harmCol(n),lw,null,al);
-        curve(x=>bn*Math.sin(n*w*x),Zn(n)+dz*.22,harmCol(n),lw,[5,4],al);
+        curve(x=>an*Math.cos(n*w*x),Zn(n)-dz*.22,harmCol(n),lw,null,al,'c:'+n);
+        curve(x=>bn*Math.sin(n*w*x),Zn(n)+dz*.22,harmCol(n),lw,[5,4],al,'s:'+n);
       }
     }
   }
   if(S.show.p&&side>.01&&on){
-    const st=(Z,v,col,hollow,n)=>{
-      const A=P(XS,0,Z),B=P(XS,Ys(v),Z);
+    const st=(Z,v,col,hollow,n,key)=>{
+      const A=P(XS,0,Z),B=P(XS,Ys(v),Z),pl=key&&V[key];
+      if(key&&side>.3)picks.push({key,pts:[A,B]});
       items.push({d:A[2]-1e-3,fn:()=>{
-        const al=side*(hi<0||hi===n?1:.3);
-        seg(A,B,col,hi===n?5:3.5,al);
+        const al=pl?side:side*(hi<0||hi===n?1:.3);
+        if(pl){ctx.shadowColor=col;ctx.shadowBlur=12}
+        seg(A,B,col,hi===n||pl?5.5:key===hoverKey?5:3.5,key===hoverKey?Math.max(al,.8*side):al);ctx.shadowBlur=0;
         ctx.globalAlpha=al;ctx.beginPath();ctx.arc(B[0],B[1],4.5,0,7);
         if(hollow){ctx.fillStyle=card;ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=col;ctx.stroke()}else{ctx.fillStyle=col;ctx.fill()}
         ctx.globalAlpha=1}});
     };
-    st(Zn(0),S.mode==='amp'?Math.abs(a[0]/2):a[0]/2,soft,false,0);
+    st(Zn(0),S.mode==='amp'?Math.abs(a[0]/2):a[0]/2,soft,false,0,'z');
     for(let n=1;n<=N;n++){
-      if(S.mode==='amp')st(Zn(n),Math.hypot(a[n],b[n]),harmCol(n),false,n);
-      else{st(Zn(n)-dz*.22,a[n],harmCol(n),false,n);st(Zn(n)+dz*.22,b[n],harmCol(n),true,n)}
+      if(S.mode==='amp')st(Zn(n),Math.hypot(a[n],b[n]),harmCol(n),false,n,'h:'+n);
+      else{st(Zn(n)-dz*.22,a[n],harmCol(n),false,n,'c:'+n);st(Zn(n)+dz*.22,b[n],harmCol(n),true,n,'s:'+n)}
     }
   }
   const fal=Math.max(.12,fo);
-  if(S.show.o&&on)curve(fper,Zf,ink,3,S.show.s?[10,5]:null,fal);
-  if(S.show.s&&on)curve(x=>partial(x,N),Zf,pink,2.6,null,fal);
+  if(S.show.o&&on)curve(fper,Zf,ink,3,S.show.s?[10,5]:null,fal,'f');
+  if(S.show.s&&on)curve(x=>partial(x,N),Zf,pink,2.6,null,fal,'sum');
 
   items.sort((p,q)=>q.d-p.d).forEach(it=>it.fn());
 
@@ -471,16 +515,60 @@ function draw(){
 }
 
 /* ---------- interazione ---------- */
-const pts=new Map();let pinch=0,z0=1;
-cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});anim=null;if(pts.size===2){const[p,q]=[...pts.values()];pinch=Math.hypot(p.x-q.x,p.y-q.y);z0=cam.zoom}setViewBtn(null)});
+const pts=new Map();let pinch=0,z0=1,tap=null,picks=[];
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});anim=null;closeChoose();tap=pts.size===1?{x:e.clientX,y:e.clientY}:null;if(pts.size===2){const[p,q]=[...pts.values()];pinch=Math.hypot(p.x-q.x,p.y-q.y);z0=cam.zoom}});
 cv.addEventListener('pointermove',e=>{
   const o=pts.get(e.pointerId);if(!o)return;
+  if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<6)return;
+  if(tap){tap=null;setViewBtn(null)}
   if(pts.size===1){cam.th-=(e.clientX-o.x)*.008;cam.ph=Math.max(-1.45,Math.min(1.45,cam.ph+(e.clientY-o.y)*.008))}
   o.x=e.clientX;o.y=e.clientY;
   if(pts.size===2){const[p,q]=[...pts.values()];cam.zoom=Math.max(.4,Math.min(3,z0*Math.hypot(p.x-q.x,p.y-q.y)/pinch))}
   req();
 });
-const up=e=>pts.delete(e.pointerId);
+const up=e=>{pts.delete(e.pointerId);if(tap&&e.type==='pointerup'&&sndOn)pickAt(e);tap=null};
+const NAME=key=>{const {t,n}=kOf(key);return t==='f'?'Funzione '+tex('f'):t==='sum'?'Somma '+tex('S_{'+S.N+'}'):t==='z'?'Costante '+tex('a_0/2'):(t==='c'?'Coseno ':t==='s'?'Seno ':'Armonica ')+tex('n='+n)};
+function candidates(px,py,lim){
+  const best=new Map();
+  for(const p of picks){const q=p.pts;let bd=Infinity;for(let i=1;i<q.length;i++){
+    const ax=q[i-1][0],ay=q[i-1][1],bx=q[i][0],by=q[i][1],dx=bx-ax,dy=by-ay,L2=dx*dx+dy*dy;
+    const t=L2?Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/L2)):0,d=Math.hypot(px-ax-t*dx,py-ay-t*dy);
+    if(d<bd)bd=d}
+    if(bd<lim&&(!best.has(p.key)||best.get(p.key)>bd))best.set(p.key,bd)}
+  return [...best.entries()].sort((x,y)=>x[1]-y[1]);
+}
+function pickAt(e){
+  const r=cv.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top,lim=e.pointerType==='touch'?30:18;
+  const c=candidates(px,py,lim);
+  if(!c.length){closeChoose();return}
+  // menu solo quando f e S_N sono praticamente sovrapposte nel punto toccato
+  const [k0,d0]=c[0],other=k0==='f'?'sum':k0==='sum'?'f':null,o=other&&c.find(x=>x[0]===other);
+  if(o&&o[1]-d0<6){openChoose(['sum','f'],px,py);return}
+  choose(k0);
+}
+function choose(key){
+  closeChoose();
+  if(key==='z'){$('sndNote').innerHTML='Il termine costante '+tex('a_0/2')+' non si sente: è solo uno spostamento dell\'onda.';return}
+  toggleVoice(key);
+}
+function openChoose(keys,px,py){
+  const el=$('choose');
+  el.innerHTML='<p>Quale vuoi far suonare?</p>'+keys.map(k=>`<button data-k="${k}" aria-pressed="${!!V[k]}">${V[k]?'■ ':'♪ '}${NAME(k)}</button>`).join('');
+  el.hidden=false;
+  const W0=$('wrap').clientWidth,H0=$('wrap').clientHeight,w=el.offsetWidth,h=el.offsetHeight;
+  el.style.left=Math.max(6,Math.min(W0-w-6,px+12))+'px';el.style.top=Math.max(6,Math.min(H0-h-6,py-h/2))+'px';
+}
+function closeChoose(){$('choose').hidden=true}
+$('choose').addEventListener('click',e=>{const b=e.target.closest('button');if(b)choose(b.dataset.k)});
+// passando col mouse si vede quale curva verrebbe scelta
+let hoverKey=null;
+cv.addEventListener('pointermove',e=>{
+  if(!sndOn||e.pointerType==='touch'||e.buttons)return;
+  const r=cv.getBoundingClientRect(),c=candidates(e.clientX-r.left,e.clientY-r.top,18),k=c[0]?c[0][0]:null;
+  cv.style.cursor=k?'pointer':'';
+  if(k!==hoverKey){hoverKey=k;req()}
+});
+cv.addEventListener('pointerleave',()=>{if(hoverKey){hoverKey=null;req()}});
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 cv.addEventListener('wheel',e=>{e.preventDefault();cam.zoom=Math.max(.4,Math.min(3,cam.zoom*Math.exp(-e.deltaY*.0015)));req()},{passive:false});
 
@@ -533,7 +621,7 @@ function numbers(){
   }
   $('tb').innerHTML=h;
 }
-$('tb').addEventListener('click',e=>{const tr=e.target.closest('tr');if(!tr)return;const n=+tr.dataset.n;S.hi=S.hi===n?-1:n;numbers();req()});
+$('tb').addEventListener('click',e=>{const tr=e.target.closest('tr');if(!tr)return;const n=+tr.dataset.n;if(sndOn&&n>0){toggleVoice((S.mode==='amp'?'h:':'c:')+n);return}S.hi=S.hi===n?-1:n;numbers();req()});
 
 /* ---------- area di disegno ---------- */
 const pad=$('pad'),pc=pad.getContext('2d');
@@ -595,18 +683,118 @@ const setMode=m=>{S.mode=m;$('mAmp').setAttribute('aria-pressed',m==='amp');$('m
   $('modeNote').innerHTML=m==='amp'?'Un\'onda per ogni '+tex('n')+': '+tex('A_n\\cos(n\\omega x+\\varphi_n)')+'.':'Due onde per ogni '+tex('n')+': '+tex('a_n\\cos(n\\omega x)')+' a linea piena e '+tex('b_n\\sin(n\\omega x)')+' tratteggiata.'};
 $('mAmp').onclick=()=>{setMode('amp');update()};$('mAB').onclick=()=>{setMode('ab');update()};
 [['cO','o'],['cS','s'],['cH','h'],['cP','p']].forEach(([id,k])=>{$(id).onchange=()=>{S.show[k]=$(id).checked?1:0;req()}});
-const setN=n=>{S.N=n;$('nN').value=n;$('nV').textContent=n;if(S.hi>n)S.hi=-1;numbers();req()};
+const setN=n=>{S.N=n;$('nN').value=n;$('nV').textContent=n;if(S.hi>n)S.hi=-1;numbers();req();sndRefresh('sum')};
 $('nN').addEventListener('input',()=>setN(+$('nN').value));
 
-let timer=0;
-$('play').onclick=()=>{
-  if(timer){clearInterval(timer);timer=0;$('play').textContent='▶ Anima';return}
-  const top=S.N>1?S.N:20;let n=1;$('play').textContent='■ Ferma';
-  const stepN=()=>{setN(n);if(n>=top){clearInterval(timer);timer=0;$('play').textContent='▶ Anima'}else n++};
-  stepN();timer=setInterval(stepN,500);
-};
 
-function update(){coeffs();numbers();padDraw();req()}
+function update(){coeffs();numbers();padDraw();req();sndRefresh()}
+
+/* ---------- suono ---------- */
+let AC=null,master=null,fHarm=null,sndOn=false;
+const V={};                                   // voci che suonano: 'f', 'sum', 'h:n', 'c:n', 's:n'
+const snd={f0:220,vol:.5};
+const HF=256;                                 // armoniche usate per il suono di f
+const volG=()=>snd.vol*snd.vol*.9;
+function ensureAC(){
+  if(AC)return true;
+  const C=window.AudioContext||window.webkitAudioContext;if(!C)return false;
+  AC=new C();
+  const lim=AC.createDynamicsCompressor();      // protegge dai picchi quando suonano molte voci
+  lim.threshold.value=-4;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=.002;lim.release.value=.15;
+  master=AC.createGain();master.gain.value=volG();master.connect(lim);lim.connect(AC.destination);
+  return true;
+}
+// stessa scala per tutte le voci di questa funzione: i volumi relativi restano veri
+function sndScale(){let p=0;for(let k=0;k<M;k+=2)p=Math.max(p,Math.abs(fs[k]-ta[0]/2));return p>1e-9?.45/p:0}
+function fCoef(){
+  if(fHarm)return fHarm;
+  const L=S.L,h=2*L/M,re=new Float32Array(HF+1),im=new Float32Array(HF+1),top=Math.min(HF,Math.floor(18000/snd.f0));
+  for(let n=1;n<=top;n++){
+    const w=n*PI/L;let sa=0,sb=0;
+    for(let k=0;k<M;k++){sa+=fs[k]*Math.cos(w*xs[k]);sb+=fs[k]*Math.sin(w*xs[k])}
+    re[n]=sa*h/L;im[n]=sb*h/L;
+  }
+  return fHarm={re,im,top};
+}
+function makeWave(key){
+  const sc=sndScale();
+  if(key==='f'){const c=fCoef(),re=c.re.map(v=>v*sc),im=c.im.map(v=>v*sc);re[0]=im[0]=0;return AC.createPeriodicWave(re,im,{disableNormalization:true})}
+  const N=S.N,re=new Float32Array(N+1),im=new Float32Array(N+1);
+  for(let n=1;n<=N;n++){re[n]=a[n]*sc;im[n]=b[n]*sc}
+  return AC.createPeriodicWave(re,im,{disableNormalization:true});
+}
+const kOf=key=>{const [t,n]=key.split(':');return{t,n:+n||0}};
+const freqOf=key=>{const {t,n}=kOf(key);return t==='f'||t==='sum'?snd.f0:n*snd.f0};
+function levelOf(key){const {t,n}=kOf(key);const sc=sndScale();return t==='h'?Math.hypot(a[n],b[n])*sc:t==='c'?Math.abs(a[n])*sc:t==='s'?Math.abs(b[n])*sc:1}
+function voiceStart(key){
+  const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain(),k=kOf(key);
+  if(k.t==='f'||k.t==='sum')o.setPeriodicWave(makeWave(key));else o.type='sine';
+  o.frequency.value=freqOf(key);
+  g.gain.value=0;o.connect(g);g.connect(master);o.start(t);
+  g.gain.setTargetAtTime(levelOf(key),t,.02);
+  V[key]={o,g};
+}
+function voiceStop(key){
+  const v=V[key];if(!v)return;delete V[key];
+  const t=AC.currentTime;v.g.gain.cancelScheduledValues(t);v.g.gain.setTargetAtTime(0,t,.02);v.o.stop(t+.2);
+}
+// ricostruisce le voci accese dopo un cambiamento (funzione, N, fasi, rappresentazione)
+function sndRefresh(only){
+  if(!AC){sndUI();return}
+  for(const key of Object.keys(V)){
+    if(only&&only!==key)continue;
+    const {t,n}=kOf(key);
+    const gone=S.src==='none'||(n>S.N)||(t==='h'&&S.mode!=='amp')||((t==='c'||t==='s')&&S.mode!=='ab');
+    voiceStop(key);if(!gone)voiceStart(key);
+  }
+  sndUI();req();
+}
+function toggleVoice(key){
+  if(!sndOn||S.src==='none')return;
+  if(!ensureAC()){$('sndNote').textContent='Questo browser non riesce a riprodurre suoni.';return}
+  AC.resume&&AC.resume();
+  if(V[key])voiceStop(key);else voiceStart(key);
+  sndUI();req();
+}
+function stopAll(){if(AC)for(const k of Object.keys(V))voiceStop(k);sndUI();req()}
+const voiceLabel=key=>{const {t,n}=kOf(key);
+  if(t==='f')return tex('f');if(t==='sum')return tex('S_{'+S.N+'}');
+  return (t==='c'?tex('\\cos')+' ':t==='s'?tex('\\sin')+' ':'')+tex('n='+n)+' <small>'+Math.round(n*snd.f0)+' Hz</small>'};
+const order=k=>{const {t,n}=kOf(k);return t==='f'?-2:t==='sum'?-1:n+(t==='s'?.5:0)};
+function sndUI(){
+  const keys=Object.keys(V).sort((p,q)=>order(p)-order(q));
+  $('plist').innerHTML=keys.length?keys.map(k=>`<button class="chip" data-k="${k}" aria-label="Spegni">${voiceLabel(k)} <span aria-hidden="true">×</span></button>`).join(''):'<span class="small">Niente sta suonando.</span>';
+  $('stopAll').disabled=!keys.length;
+  $('qf').setAttribute('aria-pressed',!!V.f);$('qs').setAttribute('aria-pressed',!!V.sum);
+  $('rmix').disabled=!S.rnd;
+}
+$('qf').onclick=()=>toggleVoice('f');$('qs').onclick=()=>toggleVoice('sum');
+$('plist').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)toggleVoice(b.dataset.k)});
+$('stopAll').onclick=stopAll;
+function setSound(on){
+  sndOn=on;$('snd').setAttribute('aria-pressed',on);$('sbar').hidden=!on;
+  $('hint').textContent=on?'Tocca una curva o una riga dello spettro per farla suonare · trascina per ruotare':'Trascina per ruotare · rotella o due dita per lo zoom';
+  if(on){
+    ensureAC();AC&&AC.resume&&AC.resume();
+    for(const [id,k] of [['cS','s'],['cH','h']]){S.show[k]=1;$(id).checked=true}
+    if(Math.abs(cam.th)<.05&&Math.abs(cam.ph)<.05)goView(V3,'v3');
+  }else{stopAll();closeChoose()}
+  sndUI();req();
+}
+$('snd').onclick=()=>setSound(!sndOn);
+$('f0').addEventListener('input',()=>{
+  snd.f0=Math.round(55*Math.pow(2,4*$('f0').value/1000));$('f0v').textContent=snd.f0;
+  const old=fHarm;fHarm=null;
+  if(AC){const t=AC.currentTime;for(const k of Object.keys(V)){
+    if(k==='f'&&old&&old.top!==Math.min(HF,Math.floor(18000/snd.f0))){sndRefresh('f');continue}
+    if(k==='f')fHarm=old;
+    V[k]&&V[k].o.frequency.setTargetAtTime(freqOf(k),t,.01)}}
+  sndUI();
+});
+$('vol').addEventListener('input',()=>{snd.vol=$('vol').value/100;if(master)master.gain.setTargetAtTime(volG(),AC.currentTime,.02)});
+$('rph').onchange=()=>{S.rnd=$('rph').checked;if(S.rnd)shufflePhases();applyPhases();numbers();req();sndRefresh('sum');sndUI()};
+$('rmix').onclick=()=>{shufflePhases();applyPhases();numbers();req();sndRefresh('sum')};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopAll()});
 
 /* ---------- avvio ---------- */
 setMode('amp');setViewBtn('vF');
